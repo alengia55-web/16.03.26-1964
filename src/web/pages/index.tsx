@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useLang, LANGUAGES } from "../i18n/context";
+import type { Lang } from "../i18n/translations";
+import { translations } from "../i18n/translations";
 
 // Mobile Video Landing Page Component - Only shown on mobile devices
-const MobileVideoLanding = ({ onEnter }: { onEnter: () => void }) => {
+const MobileVideoLanding = ({ onEnter, t }: { onEnter: () => void; t: typeof translations["en"] }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isVisible, setIsVisible] = useState(true);
   const [isExiting, setIsExiting] = useState(false);
@@ -71,13 +74,13 @@ const MobileVideoLanding = ({ onEnter }: { onEnter: () => void }) => {
         {/* Bottom CTA */}
         <div className="text-center animate-fade-in-up" style={{ animationDelay: '900ms', animationFillMode: 'forwards', opacity: 0 }}>
           <p className="text-[#F2EBE0]/60 text-xs font-[var(--font-body)] italic mb-4">
-            Traditional Greek Grill Since 1982
+            {t.landingTagline}
           </p>
           <button
             onClick={handleEnter}
             className="group relative px-10 py-3.5 bg-transparent border-2 border-[#D4AF37]/70 text-[#F2EBE0] font-[var(--font-display)] text-sm tracking-[0.2em] uppercase hover:bg-[#D4AF37]/20 active:bg-[#D4AF37]/30 transition-all duration-300"
           >
-            <span className="relative z-10">Explore</span>
+            <span className="relative z-10">{t.landingExplore}</span>
             <div className="absolute inset-0 bg-[#D4AF37]/10 animate-pulse" style={{ animationDuration: '2s' }} />
           </button>
           {/* Scroll hint arrow */}
@@ -663,7 +666,44 @@ const galleryPhotos = [
   { src: "./gallery/photo-23.jpg", alt: "Restaurant atmosphere and dining experience" },
 ];
 
+// Language Switcher Component
+const LanguageSwitcher = ({ currentLang, basePath, isMobile = false }: { currentLang: Lang; basePath: string; isMobile?: boolean }) => {
+  const [open, setOpen] = useState(false);
+  const current = LANGUAGES.find(l => l.code === currentLang)!;
+  
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen(!open)}
+        className={`flex items-center gap-1.5 ${isMobile ? 'py-3 min-h-[48px] text-sm text-[#F2EBE0] w-full justify-between border-b border-[#5C4033]/30' : 'px-3 py-1.5 text-sm text-[#F2EBE0] hover:text-[#D4AF37] transition-colors'}`}
+        aria-label="Change language"
+      >
+        <span>{current.flag} {current.label}</span>
+        <svg xmlns="http://www.w3.org/2000/svg" className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+      {open && (
+        <div className={`${isMobile ? 'relative bg-[#2D2620]/50 rounded mb-2' : 'absolute right-0 top-full mt-1 bg-[#3A322C] border border-[#5C4033] rounded shadow-xl min-w-[160px]'} z-[60]`}>
+          {LANGUAGES.filter(l => l.code !== currentLang).map(l => (
+            <a
+              key={l.code}
+              href={l.code === "en" ? "/" : `/${l.code}`}
+              className={`flex items-center gap-2 px-4 py-2.5 text-sm text-[#F2EBE0]/80 hover:text-[#D4AF37] hover:bg-[#5C4033]/30 transition-colors ${isMobile ? 'min-h-[44px]' : ''}`}
+              onClick={() => setOpen(false)}
+            >
+              <span>{l.flag}</span>
+              <span>{l.label}</span>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 function Index() {
+  const { lang, t, basePath } = useLang();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -718,22 +758,36 @@ function Index() {
   }, []);
 
   const navLinks = [
-    { href: "#home", label: "Home" },
-    { href: "#about", label: "Our Story" },
-    { href: "#menu", label: "Menu" },
-    { href: "#gallery", label: "Gallery" },
-    { href: "#location", label: "Find Us" },
-    { href: "#contact", label: "Contact" }
+    { href: "#home", label: t.navHome },
+    { href: "#about", label: t.navStory },
+    { href: "#menu", label: t.navMenu },
+    { href: "#gallery", label: t.navGallery },
+    { href: "#location", label: t.navFindUs },
+    { href: "#contact", label: t.navContact }
   ];
 
   return (
     <>
       {/* Mobile Video Landing Page */}
       {showVideoLanding && (
-        <MobileVideoLanding onEnter={dismissVideoLanding} />
+        <MobileVideoLanding onEnter={dismissVideoLanding} t={t} />
       )}
 
       {/* Structured Data */}
+      {/* Per-language SEO meta tags */}
+      <title>{t.seoTitle}</title>
+      <meta name="description" content={t.seoDescription} />
+      <meta name="keywords" content={t.seoKeywords} />
+      <link rel="canonical" href={`https://tavernaxaramameteora.gr${basePath}/`} />
+      {LANGUAGES.map(l => (
+        <link key={l.code} rel="alternate" hrefLang={l.hreflang} href={`https://tavernaxaramameteora.gr${l.code === "en" ? "" : `/${l.code}`}/`} />
+      ))}
+      <link rel="alternate" hrefLang="x-default" href="https://tavernaxaramameteora.gr/" />
+      <meta property="og:title" content={t.seoTitle} />
+      <meta property="og:description" content={t.seoDescription} />
+      <meta property="og:url" content={`https://tavernaxaramameteora.gr${basePath}/`} />
+      <meta property="og:locale" content={LANGUAGES.find(l => l.code === lang)?.locale || "en_US"} />
+
       {structuredData.map((schema, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       ))}
@@ -774,8 +828,9 @@ function Index() {
                 rel="noopener noreferrer"
                 className="btn-stamp text-sm"
               >
-                Reserve Table
+                {t.navReserve}
               </a>
+              <LanguageSwitcher currentLang={lang} basePath={basePath} />
             </div>
 
             {/* Mobile Menu Button */}
@@ -812,13 +867,14 @@ function Index() {
                   {link.label}
                 </a>
               ))}
+              <LanguageSwitcher currentLang={lang} basePath={basePath} isMobile />
               <a
                 href="https://eatapp.co/reserve/taverna-xarama-meteora-39"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-stamp block w-full text-center mt-3 py-3 min-h-[48px] text-xs sm:text-sm"
               >
-                Reserve a Table
+                {t.navReserve}
               </a>
             </div>
           </div>
@@ -845,10 +901,10 @@ function Index() {
                 
                 <div className="opacity-0 animate-fade-in-up" style={{ animationDelay: '200ms', animationFillMode: 'forwards' }}>
                   <p className="text-[#B8963E] font-[var(--font-display)] text-[9px] sm:text-xs md:text-sm lg:text-base mb-0 sm:mb-1 tracking-[0.15em] sm:tracking-[0.3em] uppercase font-semibold">
-                    Established 1982
+                    {t.heroEstablished}
                   </p>
                   <p className="text-[#7D7163] font-[var(--font-body)] text-[9px] sm:text-xs md:text-sm tracking-[0.1em] sm:tracking-[0.15em] uppercase">
-                    Kastraki, Meteora • Greece
+                    {t.heroLocation}
                   </p>
                 </div>
                 
@@ -873,7 +929,7 @@ function Index() {
                 <div className="opacity-0 animate-fade-in-up" style={{ animationDelay: '600ms', animationFillMode: 'forwards' }}>
                   <OliveBranchDivider className="!py-1.5 sm:!py-3 lg:!py-4" />
                   <p className="text-[#5C4033] font-[var(--font-body)] text-[11px] sm:text-sm md:text-base lg:text-lg max-w-md mx-auto mb-3 sm:mb-6 lg:mb-8 leading-relaxed italic px-1">
-                    "Family-run taverna since 1982 — The best Greek grill restaurant in Kastraki, near Kalambaka &amp; Meteora"
+                    {t.heroTagline}
                   </p>
                 </div>
 
@@ -885,13 +941,13 @@ function Index() {
                     rel="noopener noreferrer"
                     className="btn-wooden w-full sm:w-auto px-4 sm:px-6 md:px-8 lg:px-10 py-3 sm:py-3.5 lg:py-4 text-center min-h-[44px] sm:min-h-[48px] text-xs sm:text-sm lg:text-base"
                   >
-                    Reserve Your Table
+                    {t.heroReserve}
                   </a>
                   <a
                     href="#menu"
                     className="w-full sm:w-auto px-4 sm:px-6 md:px-8 lg:px-10 py-3 sm:py-3.5 lg:py-4 text-[#5C4033] bg-transparent border-2 border-[#9E5A3C] hover:bg-[#9E5A3C] hover:text-[#F2EBE0] transition-all font-[var(--font-display)] tracking-[0.06em] sm:tracking-[0.08em] lg:tracking-[0.1em] uppercase text-[11px] sm:text-xs lg:text-sm font-semibold text-center min-h-[44px] sm:min-h-[48px]"
                   >
-                    View Our Menu
+                    {t.heroViewMenu}
                   </a>
                 </div>
 
@@ -899,7 +955,7 @@ function Index() {
                 <div className="opacity-0 animate-fade-in-up mt-4 sm:mt-8 lg:mt-10 flex flex-wrap justify-center gap-2 sm:gap-3" style={{ animationDelay: '1000ms', animationFillMode: 'forwards' }}>
                   <div className="flex items-center gap-1 sm:gap-1.5 text-[#7D7163]">
                     <StarIcon />
-                    <span className="text-[9px] sm:text-xs lg:text-sm font-[var(--font-body)]">4.5 Stars • 800+ Reviews</span>
+                    <span className="text-[9px] sm:text-xs lg:text-sm font-[var(--font-body)]">{t.heroReviews}</span>
                   </div>
                 </div>
               </div>
@@ -932,8 +988,8 @@ function Index() {
                     <MapPinIcon />
                   </div>
                   <div>
-                    <p className="font-[var(--font-display)] text-[10px] sm:text-xs lg:text-sm font-semibold">Kastraki Village</p>
-                    <p className="text-[8px] sm:text-[10px] lg:text-xs text-[#C4B8A5] hidden sm:block">Beneath the Meteora Rocks</p>
+                    <p className="font-[var(--font-display)] text-[10px] sm:text-xs lg:text-sm font-semibold">{t.heroKastraki}</p>
+                    <p className="text-[8px] sm:text-[10px] lg:text-xs text-[#C4B8A5] hidden sm:block">{t.heroBeneathRocks}</p>
                   </div>
                 </div>
               </div>
@@ -977,49 +1033,39 @@ function Index() {
               {/* Content */}
               <div className="lg:pl-6 mt-3 sm:mt-0">
                 <p className="text-[#9E5A3C] font-[var(--font-display)] font-semibold tracking-[0.12em] sm:tracking-[0.25em] uppercase text-[9px] sm:text-xs lg:text-sm mb-1 sm:mb-2">
-                  Our Heritage
+                  {t.aboutSubtitle}
                 </p>
                 <h2 className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-[#3A322C] mb-0 sm:mb-1 leading-tight">
-                  A Family Taverna in Kastraki
+                  {t.aboutTitle}
                 </h2>
                 <p className="font-[var(--font-display)] text-base sm:text-xl md:text-2xl lg:text-3xl text-[#9E5A3C] font-light italic mb-2 sm:mb-4 lg:mb-6">
-                  Since 1982 — Near Kalambaka &amp; Meteora
+                  {t.aboutSince}
                 </p>
                 
                 <OliveBranchDivider className="mb-3 sm:mb-6 lg:mb-8" />
                 
                 <div className="space-y-2 sm:space-y-4 lg:space-y-6 text-[#5C4033] text-xs sm:text-base lg:text-lg leading-relaxed font-[var(--font-body)]">
-                  <p className="drop-cap">
-                    Nestled in the charming village of <strong className="text-[#3A322C]">Kastraki</strong>, beneath the awe-inspiring Meteora rock formations and just minutes from <strong className="text-[#3A322C]">Kalambaka</strong>, 
-                    <strong className="text-[#3A322C]"> Taverna Xarama</strong> has been welcoming guests for over four decades. What began as a humble family grill has grown into one of the <em>best-rated tavernas in Meteora</em> and the wider Kalambaka area.
-                  </p>
-                  <p>
-                    Every dish that leaves our kitchen carries the love, recipes, and traditions passed down through 
-                    <em> three generations</em>. Our specialty is the traditional Greek <span className="greek-word">σούβλα</span> — 
-                    the ancient art of slow-grilling meats over charcoal, perfected over forty years of dedication. Whether you're searching for <em>restaurants in Meteora</em>, <em>tavernas in Kastraki</em>, or the <em>best restaurant in Kalambaka</em>, you'll find your answer here.
-                  </p>
-                  <p className="hidden sm:block">
-                    From tender <span className="greek-word">παϊδάκια</span> (lamb chops) to succulent <span className="greek-word">σουβλάκι</span>, 
-                    every bite tells the story of authentic Greek hospitality beneath the sacred rocks. Visitors from around the world rate us among the <em>best tavernas near Meteora monasteries</em>.
-                  </p>
+                  <p className="drop-cap" dangerouslySetInnerHTML={{ __html: t.aboutP1 }} />
+                  <p dangerouslySetInnerHTML={{ __html: t.aboutP2 }} />
+                  <p className="hidden sm:block" dangerouslySetInnerHTML={{ __html: t.aboutP3 }} />
                 </div>
 
                 {/* Stats */}
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-3 md:gap-6 lg:gap-8 mt-4 sm:mt-8 lg:mt-10 pt-4 sm:pt-8 lg:pt-10 border-t-2 border-[#C4B8A5]/50 border-dashed">
                   <div className="text-center">
                     <p className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl font-bold text-[#9E5A3C]">40+</p>
-                    <p className="text-[#7D7163] text-[8px] sm:text-[10px] md:text-xs lg:text-sm mt-0 sm:mt-0.5 tracking-wide uppercase">Years</p>
+                    <p className="text-[#7D7163] text-[8px] sm:text-[10px] md:text-xs lg:text-sm mt-0 sm:mt-0.5 tracking-wide uppercase">{t.aboutYears}</p>
                   </div>
                   <div className="text-center">
                     <p className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl font-bold text-[#4A5240]">800+</p>
-                    <p className="text-[#7D7163] text-[8px] sm:text-[10px] md:text-xs lg:text-sm mt-0 sm:mt-0.5 tracking-wide uppercase">Reviews</p>
+                    <p className="text-[#7D7163] text-[8px] sm:text-[10px] md:text-xs lg:text-sm mt-0 sm:mt-0.5 tracking-wide uppercase">{t.aboutReviews}</p>
                   </div>
                   <div className="text-center flex flex-col items-center">
                     <div className="flex items-center gap-0.5 text-[#B8963E]">
                       <StarIcon />
                       <span className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl font-bold">4.5</span>
                     </div>
-                    <p className="text-[#7D7163] text-[8px] sm:text-[10px] md:text-xs lg:text-sm mt-0 sm:mt-0.5 tracking-wide uppercase">Rating</p>
+                    <p className="text-[#7D7163] text-[8px] sm:text-[10px] md:text-xs lg:text-sm mt-0 sm:mt-0.5 tracking-wide uppercase">{t.aboutRating}</p>
                   </div>
                 </div>
               </div>
@@ -1036,13 +1082,13 @@ function Index() {
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             <div className="text-center mb-6 sm:mb-12 lg:mb-16">
               <p className="text-[#B8963E] font-[var(--font-display)] font-semibold tracking-[0.12em] sm:tracking-[0.25em] uppercase text-[9px] sm:text-xs lg:text-sm mb-1 sm:mb-2">
-                From Our Kitchen
+                {t.menuSubtitle}
               </p>
               <h2 className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-[#F2EBE0] mb-1.5 sm:mb-3 leading-tight">
-                Our Menu
+                {t.menuTitle}
               </h2>
               <p className="text-[#F2EBE0]/70 text-xs sm:text-base lg:text-lg max-w-2xl mx-auto font-[var(--font-body)] italic px-1">
-                Traditional Greek grill &amp; taverna dishes — family recipes from Kastraki, served near the Meteora monasteries
+                {t.menuDescription}
               </p>
               <OliveBranchDivider className="mt-2 sm:mt-4 lg:mt-6" />
             </div>
@@ -1186,7 +1232,7 @@ function Index() {
                 rel="noopener noreferrer"
                 className="btn-stamp inline-block w-full sm:w-auto py-3 sm:py-3.5 lg:py-4 min-h-[44px] sm:min-h-[48px] text-xs sm:text-sm lg:text-base"
               >
-                Reserve Your Table
+                {t.menuReserve}
               </a>
             </div>
           </div>
@@ -1197,13 +1243,13 @@ function Index() {
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             <div className="text-center mb-6 sm:mb-12 lg:mb-16">
               <p className="text-[#9E5A3C] font-[var(--font-display)] font-semibold tracking-[0.12em] sm:tracking-[0.25em] uppercase text-[9px] sm:text-xs lg:text-sm mb-1 sm:mb-2">
-                Memories
+                {t.gallerySubtitle}
               </p>
               <h2 className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-[#3A322C] mb-1.5 sm:mb-3 leading-tight">
-                Photos from Our Taverna
+                {t.galleryTitle}
               </h2>
               <p className="text-[#7D7163] text-xs sm:text-base lg:text-lg max-w-2xl mx-auto font-[var(--font-body)] italic px-1">
-                Authentic Greek food &amp; dining in Kastraki beneath the Meteora rocks
+                {t.galleryDescription}
               </p>
               <OliveBranchDivider className="mt-3 sm:mt-6" />
             </div>
@@ -1299,22 +1345,24 @@ function Index() {
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 relative z-10">
             <div className="text-center mb-6 sm:mb-12 lg:mb-16">
               <p className="text-[#B8963E] font-[var(--font-display)] font-semibold tracking-[0.12em] sm:tracking-[0.25em] uppercase text-[9px] sm:text-xs lg:text-sm mb-1 sm:mb-2">
-                Guest Reviews — Best Taverna in Meteora
+                {t.testimonialsTitle}
               </p>
               <h2 className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-[#F2EBE0] mb-1.5 sm:mb-3 leading-tight">
-                What Our Guests Say
+                {t.testimonialsSubtitle}
               </h2>
               <div className="flex flex-wrap justify-center items-center gap-0.5 text-[#B8963E] mb-1.5 sm:mb-3">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <StarIcon key={star} />
                 ))}
-                <span className="text-[#F2EBE0] ml-1 sm:ml-2 text-[10px] sm:text-sm lg:text-base font-[var(--font-body)]">4.5 from 800+ reviews</span>
+                <span className="text-[#F2EBE0] ml-1 sm:ml-2 text-[10px] sm:text-sm lg:text-base font-[var(--font-body)]">{t.heroReviews}</span>
               </div>
               <OliveBranchDivider />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-5 lg:gap-8">
-              {testimonials.map((testimonial, index) => (
+              {testimonials.map((testimonial, index) => {
+                const translatedTexts = [t.testimonial1, t.testimonial2, t.testimonial3];
+                return (
                 <div
                   key={index}
                   className="testimonial-card rounded-sm p-2.5 sm:p-5 lg:p-8 shadow-xl"
@@ -1325,14 +1373,15 @@ function Index() {
                     ))}
                   </div>
                   <p className="text-[#5C4033] text-xs sm:text-base lg:text-lg leading-relaxed mb-2.5 sm:mb-4 lg:mb-6 font-[var(--font-body)] italic relative z-10">
-                    {testimonial.text}
+                    {translatedTexts[index] || testimonial.text}
                   </p>
                   <div className="border-t border-dashed border-[#C4B8A5]/50 pt-2 sm:pt-3 lg:pt-4">
                     <p className="font-[var(--font-display)] font-bold text-[#3A322C] text-[10px] sm:text-sm lg:text-base">{testimonial.author}</p>
                     <p className="text-[#7D7163] text-[9px] sm:text-xs lg:text-sm tracking-wide">{testimonial.location}</p>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
@@ -1344,10 +1393,10 @@ function Index() {
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 lg:pt-8">
             <div className="text-center mb-6 sm:mb-12 lg:mb-16">
               <p className="text-[#9E5A3C] font-[var(--font-display)] font-semibold tracking-[0.12em] sm:tracking-[0.25em] uppercase text-[9px] sm:text-xs lg:text-sm mb-1 sm:mb-2">
-                Visit Us
+                {t.locationSubtitle}
               </p>
               <h2 className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-[#3A322C] mb-1.5 sm:mb-3 leading-tight">
-                Find Our Restaurant in Kastraki, Meteora
+                {t.locationTitle}
               </h2>
               <OliveBranchDivider />
             </div>
@@ -1376,7 +1425,7 @@ function Index() {
                       <MapPinIcon />
                     </div>
                     <div>
-                      <h3 className="font-[var(--font-display)] text-base sm:text-xl font-bold text-[#3A322C] mb-0.5 sm:mb-2">Address</h3>
+                      <h3 className="font-[var(--font-display)] text-base sm:text-xl font-bold text-[#3A322C] mb-0.5 sm:mb-2">{t.locationAddress}</h3>
                       <p className="text-[#5C4033] font-[var(--font-body)] text-xs sm:text-base">
                         Patriarchou Dimitriou 39<br />
                         Kastraki, Meteora<br />
@@ -1390,7 +1439,7 @@ function Index() {
                       <ClockIcon />
                     </div>
                     <div>
-                      <h3 className="font-[var(--font-display)] text-base sm:text-xl font-bold text-[#3A322C] mb-0.5 sm:mb-2">Opening Hours</h3>
+                      <h3 className="font-[var(--font-display)] text-base sm:text-xl font-bold text-[#3A322C] mb-0.5 sm:mb-2">{t.locationHours}</h3>
                       <p className="text-[#5C4033] font-[var(--font-body)] text-xs sm:text-base">
                         <span className="font-semibold">Daily:</span> 13:00 – 23:00<br />
                         <span className="text-[#7D7163] text-[10px] sm:text-sm italic">(1 PM to 11 PM)</span>
@@ -1403,7 +1452,7 @@ function Index() {
                       <PhoneIcon />
                     </div>
                     <div>
-                      <h3 className="font-[var(--font-display)] text-base sm:text-xl font-bold text-[#3A322C] mb-0.5 sm:mb-2">Contact</h3>
+                      <h3 className="font-[var(--font-display)] text-base sm:text-xl font-bold text-[#3A322C] mb-0.5 sm:mb-2">{t.locationContact}</h3>
                       <p className="text-[#5C4033] font-[var(--font-body)] text-xs sm:text-base">
                         <a href="tel:+302432022318" className="hover:text-[#9E5A3C] transition-colors min-h-[44px] inline-flex items-center">
                           +30 24320 22318
@@ -1418,7 +1467,7 @@ function Index() {
                   <div className="absolute top-0 right-0 w-16 sm:w-24 h-16 sm:h-24 opacity-10">
                     <AmphoraIcon className="w-full h-full text-[#B8963E]" />
                   </div>
-                  <h3 className="font-[var(--font-display)] text-lg sm:text-2xl font-bold mb-2.5 sm:mb-4 text-[#B8963E] italic">Getting Here</h3>
+                  <h3 className="font-[var(--font-display)] text-lg sm:text-2xl font-bold mb-2.5 sm:mb-4 text-[#B8963E] italic">{t.locationGettingHere}</h3>
                   <ul className="space-y-1.5 sm:space-y-3 text-[#F2EBE0]/80 font-[var(--font-body)] text-xs sm:text-base">
                     <li className="flex items-start gap-1.5 sm:gap-2">
                       <span className="text-[#B8963E]">✦</span>
@@ -1452,16 +1501,16 @@ function Index() {
           <div className="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8">
             <div className="text-center mb-6 sm:mb-12 lg:mb-16">
               <p className="text-[#9E5A3C] font-[var(--font-display)] font-semibold tracking-[0.12em] sm:tracking-[0.25em] uppercase text-[9px] sm:text-xs lg:text-sm mb-1 sm:mb-2">
-                Questions
+                {t.faqSubtitle}
               </p>
               <h2 className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-[#3A322C] mb-1.5 sm:mb-3 leading-tight">
-                Restaurants in Meteora — FAQ
+                {t.faqTitle}
               </h2>
               <OliveBranchDivider />
             </div>
 
             <div className="space-y-1.5 sm:space-y-3 lg:space-y-4">
-              {faqs.map((faq, index) => (
+              {t.faqs.map((faq, index) => (
                 <div
                   key={index}
                   className="faq-item aged-card rounded-sm overflow-hidden"
@@ -1507,12 +1556,11 @@ function Index() {
             <AmphoraIcon className="mx-auto text-[#F2EBE0]/30 mb-2 sm:mb-4 lg:mb-6 w-6 h-8 sm:w-10 sm:h-12 lg:w-12 lg:h-16" />
             
             <h2 className="font-[var(--font-display)] text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-[#F2EBE0] mb-2 sm:mb-4 lg:mb-6 leading-tight">
-              Ready to Experience<br />
-              <span className="italic text-[#F2EBE0]/90">Authentic Greek Flavors?</span>
+              {t.ctaTitle}<br />
+              <span className="italic text-[#F2EBE0]/90">{t.ctaTitleLine2}</span>
             </h2>
             <p className="text-[#F2EBE0]/85 text-xs sm:text-base lg:text-lg xl:text-xl max-w-2xl mx-auto mb-4 sm:mb-6 lg:mb-8 font-[var(--font-body)] leading-relaxed px-1">
-              Join us beneath the majestic Meteora rocks for an unforgettable dining experience. 
-              Your table awaits at <em>Taverna Xarama</em>.
+              {t.ctaDescription}
             </p>
 
             <div className="flex flex-col gap-2 sm:gap-3 lg:gap-4 justify-center mb-4 sm:mb-8 lg:mb-10">
@@ -1522,13 +1570,13 @@ function Index() {
                 rel="noopener noreferrer"
                 className="bg-[#F2EBE0] text-[#7A4028] w-full sm:w-auto px-4 sm:px-6 md:px-10 py-3 sm:py-3.5 lg:py-4 text-xs sm:text-base lg:text-lg font-[var(--font-display)] font-bold tracking-[0.06em] sm:tracking-[0.08em] uppercase hover:bg-white transition-all hover:-translate-y-1 shadow-xl text-center min-h-[44px] sm:min-h-[48px] active:scale-[0.98]"
               >
-                Reserve a Table
+                {t.ctaReserve}
               </a>
               <a
                 href="tel:+302432022318"
                 className="bg-transparent border-2 border-[#F2EBE0]/60 text-[#F2EBE0] w-full sm:w-auto px-4 sm:px-6 md:px-10 py-3 sm:py-3.5 lg:py-4 text-xs sm:text-base lg:text-lg font-[var(--font-display)] font-semibold tracking-wide hover:bg-[#F2EBE0]/10 transition-all text-center min-h-[44px] sm:min-h-[48px] active:bg-[#F2EBE0]/20"
               >
-                Call +30 24320 22318
+                {t.ctaCall} +30 24320 22318
               </a>
             </div>
 
@@ -1563,8 +1611,7 @@ function Index() {
                 <p className="text-[#B8963E]/80 text-[9px] sm:text-xs lg:text-sm tracking-[0.12em] sm:tracking-[0.18em] uppercase">Meteora • Est. 1982</p>
               </div>
               <p className="text-[#F2EBE0]/60 mb-2.5 sm:mb-4 lg:mb-6 max-w-md mx-auto sm:mx-0 font-[var(--font-body)] leading-relaxed italic text-[10px] sm:text-sm lg:text-base">
-                A family tradition since 1982. Experience authentic Greek cuisine and hospitality 
-                beneath the legendary Meteora rocks in Kastraki, Greece.
+                {t.footerDescription}
               </p>
               <a
                 href="https://instagram.com/tavernaxaramameteora"
@@ -1579,7 +1626,7 @@ function Index() {
 
             {/* Quick Links */}
             <div>
-              <h4 className="font-[var(--font-display)] text-xs sm:text-base lg:text-lg font-bold mb-1.5 sm:mb-3 lg:mb-4 text-[#B8963E] tracking-wide">Navigation</h4>
+              <h4 className="font-[var(--font-display)] text-xs sm:text-base lg:text-lg font-bold mb-1.5 sm:mb-3 lg:mb-4 text-[#B8963E] tracking-wide">{t.footerNavigation}</h4>
               <ul className="space-y-1 sm:space-y-2 lg:space-y-3">
                 {navLinks.map((link) => (
                   <li key={link.href}>
@@ -1593,7 +1640,7 @@ function Index() {
 
             {/* Contact */}
             <div>
-              <h4 className="font-[var(--font-display)] text-xs sm:text-base lg:text-lg font-bold mb-1.5 sm:mb-3 lg:mb-4 text-[#B8963E] tracking-wide">Contact Us</h4>
+              <h4 className="font-[var(--font-display)] text-xs sm:text-base lg:text-lg font-bold mb-1.5 sm:mb-3 lg:mb-4 text-[#B8963E] tracking-wide">{t.footerContact}</h4>
               <ul className="space-y-1 sm:space-y-2 lg:space-y-3 text-[#F2EBE0]/60 font-[var(--font-body)] text-[10px] sm:text-sm lg:text-base">
                 <li>
                   Patriarchou Dimitriou 39<br />
@@ -1613,10 +1660,10 @@ function Index() {
           {/* Bottom Bar - styled like old stamp */}
           <div className="border-t border-[#5C4033] mt-5 sm:mt-8 lg:mt-10 pt-4 sm:pt-6 lg:pt-8 flex flex-col md:flex-row justify-between items-center gap-1.5 sm:gap-3">
             <p className="text-[#F2EBE0]/40 text-[9px] sm:text-xs lg:text-sm font-[var(--font-body)] text-center md:text-left">
-              © {new Date().getFullYear()} Taverna Xarama Meteora. All rights reserved.
+              © {new Date().getFullYear()} Taverna Xarama Meteora. {t.footerRights}
             </p>
             <p className="text-[#F2EBE0]/40 text-[9px] sm:text-xs lg:text-sm font-[var(--font-body)] italic">
-              Καλή όρεξη — Bon appétit
+              {t.footerBonAppetit}
             </p>
           </div>
         </div>
