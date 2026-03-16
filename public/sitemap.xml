@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://tavernaxaramameteora.gr/</loc>
+    <lastmod>2026-03-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://tavernaxaramameteora.gr/hero-meteora.jpg</image:loc>
+      <image:title>Taverna Xarama Meteora - Best Restaurant in Kastraki near Meteora Monasteries</image:title>
+      <image:caption>Traditional Greek taverna in Kastraki village beneath the Meteora rocks, serving authentic grilled meats since 1982</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://tavernaxaramameteora.gr/lamb-chops-taverna.jpg</image:loc>
+      <image:title>Grilled Lamb Chops at Taverna Xarama - Best Taverna in Meteora</image:title>
+      <image:caption>Tender lamb ribs grilled over charcoal, a specialty of Taverna Xarama in Kastraki, Meteora</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://tavernaxaramameteora.gr/og-image.jpg</image:loc>
+      <image:title>Taverna Xarama Meteora - Traditional Greek Grill Restaurant in Kastraki</image:title>
+      <image:caption>Family-run Greek taverna since 1982, one of the best restaurants in Kalambaka and Kastraki near Meteora</image:caption>
+    </image:image>
+  </url>
+</urlset>
